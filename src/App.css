@@ -223,6 +223,16 @@
   width: calc(100% - 16px);
   height: calc(100% - 22px);
   pointer-events: none;
+  animation: path-flash 90ms ease-out forwards;
+}
+
+@keyframes path-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.15;
+  }
 }
 
 .game-bottom {

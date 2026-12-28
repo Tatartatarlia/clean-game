@@ -28,7 +28,7 @@ export default function DustGame({ onBack, savedState }) {
   const [status, setStatus] = useState('playing')
   const [toast, setToast] = useState('')
   const [showRules, setShowRules] = useState(false)
-  const lockRef = useRef(false)
+  const pathTimerRef = useRef(0)
   const total = 48
   const cleared = total - remainingCount(board)
 
@@ -70,8 +70,10 @@ export default function DustGame({ onBack, savedState }) {
     clearDustSave()
   }, [board, timeLeft, status])
 
+  useEffect(() => () => window.clearTimeout(pathTimerRef.current), [])
+
   function restart() {
-    lockRef.current = false
+    window.clearTimeout(pathTimerRef.current)
     setBoard(createFreshBoard())
     setSelected(null)
     setPath(null)
@@ -89,7 +91,7 @@ export default function DustGame({ onBack, savedState }) {
   }
 
   function handleCellClick(row, col) {
-    if (status !== 'playing' || paused || lockRef.current) return
+    if (status !== 'playing' || paused) return
     const type = board[row][col]
     if (!type) return
 
@@ -115,15 +117,11 @@ export default function DustGame({ onBack, savedState }) {
       return
     }
 
-    lockRef.current = true
+    setSelected(null)
     setPath(found)
-    const nextBoard = removePair(board, selected, { row, col })
-    window.setTimeout(() => {
-      setPath(null)
-      setSelected(null)
-      applyBoard(nextBoard)
-      lockRef.current = false
-    }, 280)
+    applyBoard(removePair(board, selected, { row, col }))
+    window.clearTimeout(pathTimerRef.current)
+    pathTimerRef.current = window.setTimeout(() => setPath(null), 90)
   }
 
   return (
