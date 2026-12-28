@@ -15,7 +15,10 @@ function createFreshTiles() {
 }
 
 export default function OrganizeGame({ onBack, savedState }) {
-  const [tiles, setTiles] = useState(() => savedState?.tiles ?? createFreshTiles())
+  const [tiles, setTiles] = useState(() => {
+    const initial = savedState?.tiles ?? createFreshTiles()
+    return ensureOrganizePlayable(initial, ORGANIZE_TYPES).tiles
+  })
   const [selectedId, setSelectedId] = useState(null)
   const [paused, setPaused] = useState(false)
   const [status, setStatus] = useState('playing')

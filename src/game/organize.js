@@ -161,24 +161,46 @@ export function createOrganizeTiles(typeIds) {
   return assignSolvableTypes(slots, typeIds)
 }
 
-export function refreshOrganizeTiles(tiles, typeIds) {
-  if (tiles.length === 0) return tiles
-  const slots = tiles.map(({ id, x, y, z }) => ({ id, x, y, z }))
-  const next = assignSolvableTypes(slots, typeIds)
-  return next
+function layoutCanOfferPair(slots) {
+  if (slots.length < 2) return true
+  const remaining = slots.map((slot) => ({ ...slot }))
+  while (remaining.length) {
+    const free = remaining.filter((tile) => isFreeTile(tile, remaining))
+    if (free.length < 2) return false
+    const removed = new Set([free[0].id, free[1].id])
+    for (let i = remaining.length - 1; i >= 0; i -= 1) {
+      if (removed.has(remaining[i].id)) remaining.splice(i, 1)
+    }
+  }
+  return true
 }
 
-function hasIdenticalPair(tiles) {
-  const counts = new Map()
-  tiles.forEach((tile) => {
-    counts.set(tile.type, (counts.get(tile.type) || 0) + 1)
-  })
-  return [...counts.values()].some((count) => count >= 2)
+function spreadSlots(slots) {
+  const count = slots.length
+  const cols = Math.min(8, Math.max(2, count))
+  const startX = (8 - cols) / 2
+  const rows = Math.ceil(count / cols)
+  const startY = Math.max(0, (10 - rows) / 2)
+
+  return slots.map((slot, index) => ({
+    ...slot,
+    x: startX + (index % cols),
+    y: startY + Math.floor(index / cols),
+    z: 0,
+  }))
+}
+
+export function refreshOrganizeTiles(tiles, typeIds) {
+  if (tiles.length === 0) return tiles
+  let slots = tiles.map(({ id, x, y, z }) => ({ id, x, y, z }))
+  if (!layoutCanOfferPair(slots) || freeTiles(slots).length < 2) {
+    slots = spreadSlots(slots)
+  }
+  return assignSolvableTypes(slots, typeIds)
 }
 
 export function ensureOrganizePlayable(tiles, typeIds) {
   if (tiles.length === 0) return { tiles, refreshed: false }
   if (findOrganizeHint(tiles)) return { tiles, refreshed: false }
-  if (!hasIdenticalPair(tiles)) return { tiles, refreshed: false }
   return { tiles: refreshOrganizeTiles(tiles, typeIds), refreshed: true }
 }
